@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>WoW Quest Manager - Gestionnaire de Quêtes World of Warcraft</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ===== VARIABLES PROFESSIONNELLES ===== */
+        :root {
+            /* Couleurs WoW-inspired mais professionnelles */
+            --primary: #0d6efd;
+            --primary-dark: #0b5ed7;
+            --secondary: #6c757d;
+            --success: #198754;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --info: #0dcaf0;
+            
+            /* Thème clair */
+            --bg-light: #f8f9fa;
+            --bg-card: #ffffff;
+            --bg-sidebar: #1a1d29;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            --text-light: #ffffff;
+            --border-color: #dee2e6;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+            --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+            
+            /* Spécifique WoW */
+            --wow-alliance: #0056b3;
+            --wow-horde: #8b0000;
+            --wow-quest: #ff6b35;
+            --wow-rare: #9370db;
+            --wow-epic: #a335ee;
+            --wow-legendary: #ff8000;
+            
+            /* Transitions */
+            --transition: all 0.3s ease;
+            --border-radius: 8px;
+            --sidebar-width: 260px;
+            --sidebar-collapsed: 70px;
+        }
+        
+        /* ===== RÉINITIALISATION ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html {
+            font-size: 16px;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-primary);
+            background-color: var(--bg-light);
+            line-height: 1.6;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+        }
+        
+        /* ===== TYPOGRAPHIE ===== */
+        h1, h2, h3, h4, h5, h6 {
+            font-weight: 600;
+            line-height: 1.3;
+            margin-bottom: 1rem;
+        }
+        
+        h1 {
+            font-size: 2rem;
+            color: var(--text-primary);
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+        }
+        
+        h3 {
+            font-size: 1.25rem;
+            color: var(--text-primary);
+        }
+        
+        p {
+            margin-bottom: 1rem;
+        }
+        
+        /* ===== STRUCTURE PRINCIPALE ===== */
+        .app-container {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+        }
+        
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            color: var(--text-light);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 1000;
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .sidebar-header {
+            padding: 1.5rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .sidebar-header .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--wow-alliance), var(--wow-horde));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .sidebar-header h1 {
+            color: white;
+            font-size: 1.25rem;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        
+        .sidebar-nav {
+            padding: 1rem 0;
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.875rem 1rem;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: var(--transition);
+            border-left: 3px solid transparent;
+            margin: 0.25rem 0.5rem;
+            border-radius: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            border-left-color: var(--wow-quest);
+            font-weight: 500;
+        }
+        
+        .nav-item i {
+            font-size: 1.25rem;
+            width: 24px;
+            margin-right: 0.75rem;
+            text-align: center;
+        }
+        
+        .nav-item span {
+            font-size: 0.95rem;
+        }
+        
+        .sidebar-footer {
+            padding: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.6);
+            text-align: center;
+        }
+        
+        /* ===== CONTENU PRINCIPAL ===== */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 2rem;
+            transition: var(--transition);
+            min-height: 100vh;
+        }
+        
+        /* ===== HEADER PRINCIPAL ===== */
+        .main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .header-title h1 {
+            margin-bottom: 0.25rem;
+        }
+        
+        .header-title p {
+            color: var(--text-secondary);
+            margin-bottom: 0;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+        
+        /* ===== CONTENEUR DE CONTENU ===== */
+        .content-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* ===== CARTES ===== */
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            transition: var(--transition);
+        }
+        
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .card-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        .card-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border-color);
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+        
+        /* ===== BOUTONS ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.625rem 1.25rem;
+            border-radius: var(--border-radius);
+            border: none;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        
+        .btn i {
+            font-size: 1rem;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+            transform: translateY(-1px);
+        }
+        
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .btn-warning {
+            background-color: var(--warning);
+            color: #212529;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        .btn-outline:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        
+        .btn-sm {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+        }
+        
+        /* ===== BADGES ===== */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .badge-primary {
+            background-color: rgba(13, 110, 253, 0.1);
+            color: var(--primary);
+        }
+        
+        .badge-success {
+            background-color: rgba(25, 135, 84, 0.1);
+            color: var(--success);
+        }
+        
+        .badge-warning {
+            background-color: rgba(255, 193, 7, 0.1);
+            color: #856404;
+        }
+        
+        .badge-danger {
+            background-color: rgba(220, 53, 69, 0.1);
+            color: var(--danger);
+        }
+        
+        .badge-alliance {
+            background-color: rgba(0, 86, 179, 0.1);
+            color: var(--wow-alliance);
+            border: 1px solid rgba(0, 86, 179, 0.2);
+        }
+        
+        .badge-horde {
+            background-color: rgba(139, 0, 0, 0.1);
+            color: var(--wow-horde);
+            border: 1px solid rgba(139, 0, 0, 0.2);
+        }
+        
+        .badge-quest {
+            background-color: rgba(255, 107, 53, 0.1);
+            color: var(--wow-quest);
+        }
+        
+        .badge-epic {
+            background-color: rgba(163, 53, 238, 0.1);
+            color: var(--wow-epic);
+            border: 1px solid rgba(163, 53, 238, 0.2);
+        }
+        
+        .badge-rare {
+            background-color: rgba(147, 112, 219, 0.1);
+            color: var(--wow-rare);
+        }
+        
+        /* ===== FORMULAIRES ===== */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            transition: var(--transition);
+            background-color: white;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            background-color: white;
+            cursor: pointer;
+        }
+        
+        textarea.form-control {
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        /* ===== TABLEAUX ===== */
+        .table-responsive {
+            overflow-x: auto;
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table th {
+            background-color: rgba(0, 0, 0, 0.03);
+            padding: 0.875rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-primary);
+            border-bottom: 2px solid var(--border-color);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+        
+        .table tr:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+        
+        .table tr.completed {
+            background-color: rgba(25, 135, 84, 0.05);
+        }
+        
+        /* ===== GRID DE QUÊTES ===== */
+        .quests-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .quest-card {
+            background: var(--bg-card);
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            transition: var(--transition);
+        }
+        
+        .quest-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .quest-card.completed {
+            opacity: 0.8;
+            border-left: 4px solid var(--success);
+        }
+        
+        .quest-card.completed .quest-title {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+        
+        .quest-card.high-priority {
+            border-left: 4px solid var(--danger);
+        }
+        
+        .quest-card.medium-priority {
+            border-left: 4px solid var(--warning);
+        }
+        
+        .quest-card.low-priority {
+            border-left: 4px solid var(--success);
+        }
+        
+        .quest-header {
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .quest-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .quest-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .quest-body {
+            padding: 1.25rem;
+        }
+        
+        .quest-description {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+        
+        .quest-resources {
+            margin-top: 1rem;
+        }
+        
+        .resource-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        
+        .quest-footer {
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+        
+        /* ===== MODALS ===== */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+            padding: 1rem;
+        }
+        
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: var(--border-radius);
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            animation: modalSlideIn 0.3s ease;
+        }
+        
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-body {
+            padding: 1.5rem;
+        }
+        
+        .modal-footer {
+            padding: 1.25rem 1.5rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* ===== FILTRES ET BARRE D'OUTILS ===== */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.75rem;
+        }
+        
+        .filters {
+            background: var(--bg-card);
+            border-radius: var(--border-radius);
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+        }
+        
+        /* ===== STATISTIQUES ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+        }
+        
+        .stat-icon.primary {
+            background-color: var(--primary);
+        }
+        
+        .stat-icon.success {
+            background-color: var(--success);
+        }
+        
+        .stat-icon.warning {
+            background-color: var(--warning);
+        }
+        
+        .stat-icon.info {
+            background-color: var(--info);
+        }
+        
+        .stat-content h3 {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        
+        /* ===== PROGRESS BAR ===== */
+        .progress {
+            height: 8px;
+            background-color: rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            border-radius: 4px;
+            background-color: var(--primary);
+            transition: width 0.5s ease;
+        }
+        
+        /* ===== ONGLETS ===== */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+        }
+        
+        .tab {
+            padding: 0.875rem 1.5rem;
+            background: none;
+            border: none;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+        
+        .tab:hover {
+            color: var(--text-primary);
+        }
+        
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* ===== ALERTES ===== */
+        .alert {
+            padding: 1rem 1.25rem;
+            border-radius: var(--border-radius);
+            margin-bottom: 1.5rem;
+            border: 1px solid transparent;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+        
+        .alert i {
+            font-size: 1.25rem;
+            margin-top: 0.125rem;
+        }
+        
+        .alert-success {
+            background-color: rgba(25, 135, 84, 0.1);
+            border-color: rgba(25, 135, 84, 0.2);
+            color: var(--success);
+        }
+        
+        .alert-warning {
+            background-color: rgba(255, 193, 7, 0.1);
+            border-color: rgba(255, 193, 7, 0.2);
+            color: #856404;
+        }
+        
+        .alert-info {
+            background-color: rgba(13, 202, 240, 0.1);
+            border-color: rgba(13, 202, 240, 0.2);
+            color: #055160;
+        }
+        
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1200px) {
+            .quests-grid {
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            }
+        }
+        
+        @media (max-width: 992px) {
+            .sidebar {
+                width: var(--sidebar-collapsed);
+            }
+            
+            .sidebar-header h1,
+            .nav-item span,
+            .sidebar-footer {
+                display: none;
+            }
+            
+            .sidebar-header {
+                justify-content: center;
+                padding: 1.5rem 0.5rem;
+            }
+            
+            .nav-item {
+                justify-content: center;
+                margin: 0.25rem;
+                padding: 0.875rem 0.5rem;
+            }
+            
+            .nav-item i {
+                margin-right: 0;
+            }
+            
+            .main-content {
+                margin-left: var(--sidebar-collapsed);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 1.5rem 1rem;
+            }
+            
+            .quests-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-box {
+                min-width: 100%;
+            }
+            
+            .header-actions {
+                flex-wrap: wrap;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .table-responsive {
+                font-size: 0.9rem;
+            }
+            
+            .table th, .table td {
+                padding: 0.75rem 0.5rem;
+            }
+            
+            .modal-content {
+                margin: 1rem;
+            }
+        }
+        
+        /* ===== UTILITAIRES ===== */
+        .d-flex {
+            display: flex;
+        }
+        
+        .align-items-center {
+            align-items: center;
+        }
+        
+        .justify-content-between {
+            justify-content: space-between;
+        }
+        
+        .gap-2 {
+            gap: 0.5rem;
+        }
+        
+        .gap-3 {
+            gap: 1rem;
+        }
+        
+        .mb-0 {
+            margin-bottom: 0;
+        }
+        
+        .mb-1 {
+            margin-bottom: 0.25rem;
+        }
+        
+        .mb-2 {
+            margin-bottom: 0.5rem;
+        }
+        
+        .mb-3 {
+            margin-bottom: 1rem;
+        }
+        
+        .mb-4 {
+            margin-bottom: 1.5rem;
+        }
+        
+        .mt-2 {
+            margin-top: 0.5rem;
+        }
+        
+        .mt-3 {
+            margin-top: 1rem;
+        }
+        
+        .mt-4 {
+            margin-top: 1.5rem;
+        }
+        
+        .text-muted {
+            color: var(--text-secondary);
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .w-100 {
+            width: 100%;
+        }
+        
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+        
+        /* ===== SCROLLBAR PERSONNALISÉE ===== */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-dragon"></i>
+                </div>
+                <h1>WoW Quest Manager</h1>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-tab="quests">
+                    <i class="fas fa-tasks"></i>
+                    <span>Quêtes</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="resources">
+                    <i class="fas fa-gem"></i>
+                    <span>Ressources</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="categories">
+                    <i class="fas fa-folder"></i>
+                    <span>Catégories</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="stats">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Statistiques</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="calendar">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Calendrier</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="settings">
+                    <i class="fas fa-cog"></i>
+                    <span>Paramètres</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <p>WoW Quest Manager v1.0</p>
+            </div>
+        </aside>
+        
+        <!-- CONTENU PRINCIPAL -->
+        <main class="main-content">
+            <div class="content-container">
+                <!-- HEADER -->
+                <header class="main-header">
+                    <div class="header-title">
+                        <h1>Gestionnaire de Quêtes</h1>
+                        <p class="text-muted">Organisez vos quêtes et ressources World of Warcraft</p>
+                    </div>
+                    
+                    <div class="header-actions">
+                        <button class="btn btn-outline">
+                            <i class="fas fa-sync-alt"></i>
+                            Synchroniser
+                        </button>
+                        <button class="btn btn-primary" id="btnAddQuest">
+                            <i class="fas fa-plus"></i>
+                            Nouvelle quête
+                        </button>
+                    </div>
+                </header>
+                
+                <!-- CONTENU DES ONGLETS -->
+                <!-- Onglet Quêtes -->
+                <div id="quests-tab" class="tab-content active">
+                    <!-- Filtres -->
+                    <div class="filters">
+                        <div class="toolbar">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="searchQuest" class="form-control" placeholder="Rechercher une quête...">
+                            </div>
+                            
+                            <select id="filterStatus" class="form-control" style="width: auto;">
+                                <option value="all">Toutes les quêtes</option>
+                                <option value="active">En cours</option>
+                                <option value="completed">Terminées</option>
+                            </select>
+                            
+                            <select id="filterPriority" class="form-control" style="width: auto;">
+                                <option value="all">Toutes priorités</option>
+                                <option value="high">Haute priorité</option>
+                                <option value="medium">Priorité moyenne</option>
+                                <option value="low">Basse priorité</option>
+                            </select>
+                            
+                            <select id="filterType" class="form-control" style="width: auto;">
+                                <option value="all">Tous types</option>
+                                <option value="main">Principale</option>
+                                <option value="side">Secondaire</option>
+                                <option value="daily">Journalière</option>
+                                <option value="weekly">Hebdomadaire</option>
+                                <option value="event">Événement</option>
+                            </select>
+                            
+                            <button class="btn btn-outline" id="btnClearFilters">
+                                <i class="fas fa-times"></i>
+                                Effacer
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Liste des quêtes -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="mb-0">Mes quêtes</h3>
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="text-muted" id="questCount">0 quêtes</span>
+                                <button class="btn btn-sm btn-outline" id="btnToggleView">
+                                    <i class="fas fa-th-large"></i>
+                                    Vue grille
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="card-body">
+                            <div id="questList" class="quests-grid">
+                                <!-- Les quêtes seront injectées ici -->
+                                <div class="text-center py-5">
+                                    <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                                    <h4 class="text-muted">Aucune quête trouvée</h4>
+                                    <p class="text-muted mb-3">Commencez par ajouter votre première quête</p>
+                                    <button class="btn btn-primary" id="btnAddFirstQuest">
+                                        <i class="fas fa-plus"></i>
+                                        Ajouter une quête
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card-footer">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="text-muted" id="completedCount">0 terminées</span>
+                                    <div class="progress" style="width: 200px; display: inline-block; margin-left: 1rem;">
+                                        <div class="progress-bar" id="completionProgress" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <button class="btn btn-sm btn-outline" id="btnExportQuests">
+                                        <i class="fas fa-download"></i>
+                                        Exporter
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Onglet Ressources -->
+                <div id="resources-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="mb-0">Ressources d'ascension</h3>
+                            <button class="btn btn-primary" id="btnAddResource">
+                                <i class="fas fa-plus"></i>
+                                Nouvelle ressource
+                            </button>
+                        </div>
+                        
+                        <div class="card-body">
+                            <div class="toolbar mb-4">
+                                <div class="search-box">
+                                    <i class="fas fa-search"></i>
+                                    <input type="text" id="searchResource" class="form-control" placeholder="Rechercher une ressource...">
+                                </div>
+                            </div>
+                            
+                            <div id="resourceList">
+                                <!-- Les ressources seront injectées ici -->
+                                <div class="text-center py-5">
+                                    <i class="fas fa-gem fa-3x text-muted mb-3"></i>
+                                    <h4 class="text-muted">Aucune ressource trouvée</h4>
+                                    <p class="text-muted mb-3">Ajoutez des ressources pour suivre vos matériaux d'ascension</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Onglet Catégories -->
+                <div id="categories-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="mb-0">Catégories de quêtes</h3>
+                            <button class="btn btn-primary" id="btnAddCategory">
+                                <i class="fas fa-plus"></i>
+                                Nouvelle catégorie
+                            </button>
+                        </div>
+                        
+                        <div class="card-body">
+                            <div id="categoryList" class="d-flex flex-wrap gap-3">
+                                <!-- Les catégories seront injectées ici -->
+                                <div class="text-center py-5 w-100">
+                                    <i class="fas fa-folder fa-3x text-muted mb-3"></i>
+                                    <h4 class="text-muted">Aucune catégorie créée</h4>
+                                    <p class="text-muted mb-3">Créez des catégories pour organiser vos quêtes par zone, type ou faction</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Onglet Statistiques -->
+                <div id="stats-tab" class="tab-content">
+                    <div class="stats-grid mb-4">
+                        <div class="stat-card">
+                            <div class="stat-icon primary">
+                                <i class="fas fa-tasks"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3>Total des quêtes</h3>
+                                <div class="stat-value" id="totalQuests">0</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon success">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3>Quêtes terminées</h3>
+                                <div class="stat-value" id="completedQuests">0</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon warning">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3>Quêtes en cours</h3>
+                                <div class="stat-value" id="activeQuests">0</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon info">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3>Taux de complétion</h3>
+                                <div class="stat-value" id="completionRate">0%</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h3 class="mb-0">Répartition par type</h3>
+                                </div>
+                                <div class="card-body">
+                                    <div id="typeChart"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h3 class="mb-0">Répartition par priorité</h3>
+                                </div>
+                                <div class="card-body">
+                                    <div id="priorityChart"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="mb-0">Quêtes récentes</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Quête</th>
+                                            <th>Type</th>
+                                            <th>Priorité</th>
+                                            <th>Statut</th>
+                                            <th>Ajoutée le</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recentQuests">
+                                        <!-- Les quêtes récentes seront injectées ici -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Onglet Calendrier (placeholder) -->
+                <div id="calendar-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="mb-0">Calendrier des quêtes</h3>
+                        </div>
+                        <div class="card-body text-center py-5">
+                            <i class="fas fa-calendar-alt fa-3x text-muted mb-3"></i>
+                            <h4 class="text-muted">Fonctionnalité à venir</h4>
+                            <p class="text-muted">Le calendrier des quêtes sera disponible dans une prochaine mise à jour</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Onglet Paramètres (placeholder) -->
+                <div id="settings-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="mb-0">Paramètres</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h4 class="mb-3">Préférences</h4>
+                                    <div class="form-group">
+                                        <label class="form-label">Thème</label>
+                                        <select class="form-control">
+                                            <option>Clair</option>
+                                            <option>Sombre</option>
+                                            <option>Auto</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="notifications">
+                                            <label class="form-check-label" for="notifications">
+                                                Activer les notifications
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="autoSave" checked>
+                                            <label class="form-check-label" for="autoSave">
+                                                Sauvegarde automatique
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <h4 class="mb-3">Gestion des données</h4>
+                                    <div class="d-flex flex-column gap-2">
+                                        <button class="btn btn-outline">
+                                            <i class="fas fa-download"></i>
+                                            Exporter toutes les données
+                                        </button>
+                                        <button class="btn btn-outline">
+                                            <i class="fas fa-upload"></i>
+                                            Importer des données
+                                        </button>
+                                        <button class="btn btn-outline text-danger">
+                                            <i class="fas fa-trash"></i>
+                                            Supprimer toutes les données
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn btn-primary">Sauvegarder les paramètres</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- MODAL QUÊTE -->
+    <div id="modalQuest" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="mb-0" id="modalQuestTitle">Nouvelle quête</h3>
+                <button class="btn btn-sm btn-outline" id="btnCloseQuestModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="formQuest" autocomplete="off">
+                <div class="modal-body">
+                    <input type="hidden" id="questId">
+                    
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label for="questTitle" class="form-label">Titre de la quête *</label>
+                                <input type="text" id="questTitle" class="form-control" placeholder="Ex: La Pierre du Crépuscule" required>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="questPriority" class="form-label">Priorité</label>
+                                <select id="questPriority" class="form-control">
+                                    <option value="low">Basse</option>
+                                    <option value="medium" selected>Moyenne</option>
+                                    <option value="high">Haute</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="questType" class="form-label">Type de quête</label>
+                                <select id="questType" class="form-control">
+                                    <option value="main">Principale</option>
+                                    <option value="side">Secondaire</option>
+                                    <option value="daily">Journalière</option>
+                                    <option value="weekly">Hebdomadaire</option>
+                                    <option value="event">Événement</option>
+                                    <option value="profession">Profession</option>
+                                    <option value="reputation">Réputation</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="questZone" class="form-label">Zone / Localisation</label>
+                                <input type="text" id="questZone" class="form-control" placeholder="Ex: Hurlevent, Vallée d'Altérac">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="questDescription" class="form-label">Description</label>
+                        <textarea id="questDescription" class="form-control" rows="3" placeholder="Décrivez les objectifs de la quête..."></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="questCategory" class="form-label">Catégorie</label>
+                                <select id="questCategory" class="form-control">
+                                    <option value="">Sélectionner une catégorie</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="questFaction" class="form-label">Faction</label>
+                                <select id="questFaction" class="form-control">
+                                    <option value="">Neutre</option>
+                                    <option value="alliance">Alliance</option>
+                                    <option value="horde">Horde</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Ressources requises</label>
+                        <div id="selectedResources" class="resource-list mb-2"></div>
+                        
+                        <div class="d-flex gap-2">
+                            <select id="resourceSelect" class="form-control">
+                                <option value="">Sélectionner une ressource</option>
+                            </select>
+                            <input type="number" id="resourceQuantity" class="form-control" placeholder="Qté" min="1" value="1" style="width: 100px;">
+                            <button type="button" id="btnAddResourceToQuest" class="btn btn-outline">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="questRepeatable">
+                            <label class="form-check-label" for="questRepeatable">
+                                Quête répétable
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" id="btnCancelQuest">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer la quête</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- MODAL RESSOURCE -->
+    <div id="modalResource" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="mb-0" id="modalResourceTitle">Nouvelle ressource</h3>
+                <button class="btn btn-sm btn-outline" id="btnCloseResourceModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="formResource" autocomplete="off">
+                <div class="modal-body">
+                    <input type="hidden" id="resourceId">
+                    
+                    <div class="form-group">
+                        <label for="resourceName" class="form-label">Nom de la ressource *</label>
+                        <input type="text" id="resourceName" class="form-control" placeholder="Ex: Cristal d'arcanite" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="resourceType" class="form-label">Type</label>
+                                <select id="resourceType" class="form-control">
+                                    <option value="material">Matériau</option>
+                                    <option value="currency">Monnaie</option>
+                                    <option value="reputation">Réputation</option>
+                                    <option value="profession">Profession</option>
+                                    <option value="other">Autre</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="resourceRarity" class="form-label">Rareté</label>
+                                <select id="resourceRarity" class="form-control">
+                                    <option value="common">Commun</option>
+                                    <option value="uncommon">Peu commun</option>
+                                    <option value="rare">Rare</option>
+                                    <option value="epic">Épique</option>
+                                    <option value="legendary">Légendaire</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="resourceLocation" class="form-label">Lieux d'obtention</label>
+                        <textarea id="resourceLocation" class="form-control" rows="2" placeholder="Ex: Donjon de Haut-Roc, quêtes journalières..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="resourceNotes" class="form-label">Notes</label>
+                        <textarea id="resourceNotes" class="form-control" rows="2" placeholder="Informations supplémentaires..."></textarea>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" id="btnCancelResource">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer la ressource</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- MODAL CATÉGORIE -->
+    <div id="modalCategory" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="mb-0" id="modalCategoryTitle">Nouvelle catégorie</h3>
+                <button class="btn btn-sm btn-outline" id="btnCloseCategoryModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="formCategory" autocomplete="off">
+                <div class="modal-body">
+                    <input type="hidden" id="categoryId">
+                    
+                    <div class="form-group">
+                        <label for="categoryName" class="form-label">Nom de la catégorie *</label>
+                        <input type="text" id="categoryName" class="form-control" placeholder="Ex: Quêtes de réputation, Haut-Roc..." required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="categoryDescription" class="form-label">Description</label>
+                        <textarea id="categoryDescription" class="form-control" rows="2" placeholder="Description de la catégorie..."></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="categoryColor" class="form-label">Couleur</label>
+                                <input type="color" id="categoryColor" class="form-control" value="#0d6efd">
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="categoryIcon" class="form-label">Icône</label>
+                                <select id="categoryIcon" class="form-control">
+                                    <option value="">Aucune icône</option>
+                                    <option value="fas fa-sword">Épée</option>
+                                    <option value="fas fa-shield">Bouclier</option>
+                                    <option value="fas fa-map">Carte</option>
+                                    <option value="fas fa-coin">Pièce</option>
+                                    <option value="fas fa-book">Livre</option>
+                                    <option value="fas fa-helmet-battle">Casque</option>
+                                    <option value="fas fa-dragon">Dragon</option>
+                                    <option value="fas fa-crown">Couronne</option>
+                                    <option value="fas fa-gem">Gemme</option>
+                                    <option value="fas fa-fire">Feu</option>
+                                    <option value="fas fa-snowflake">Glace</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" id="btnCancelCategory">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer la catégorie</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCRIPT PRINCIPAL -->
+    <script>
+        /* 
+         * WoW Quest Manager - Application de gestion de quêtes pour World of Warcraft
+         * Version professionnelle avec menu latéral
+         */
+        
+        // ===== CONSTANTES ET CONFIGURATION =====
+        const STORAGE_KEYS = {
+            QUESTS: 'wow_quest_manager_quests',
+            RESOURCES: 'wow_quest_manager_resources',
+            CATEGORIES: 'wow_quest_manager_categories',
+            SETTINGS: 'wow_quest_manager_settings'
+        };
+        
+        // Couleurs par défaut pour les catégories
+        const DEFAULT_CATEGORY_COLORS = [
+            '#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1',
+            '#0dcaf0', '#fd7e14', '#20c997', '#6610f2', '#d63384'
+        ];
+        
+        // Types de quêtes WoW
+        const QUEST_TYPES = {
+            main: { name: 'Principale', icon: 'fas fa-flag', color: '#0d6efd' },
+            side: { name: 'Secondaire', icon: 'fas fa-map-signs', color: '#6c757d' },
+            daily: { name: 'Journalière', icon: 'fas fa-calendar-day', color: '#198754' },
+            weekly: { name: 'Hebdomadaire', icon: 'fas fa-calendar-week', color: '#ffc107' },
+            event: { name: 'Événement', icon: 'fas fa-calendar-star', color: '#dc3545' },
+            profession: { name: 'Profession', icon: 'fas fa-tools', color: '#6f42c1' },
+            reputation: { name: 'Réputation', icon: 'fas fa-star', color: '#fd7e14' }
+        };
+        
+        // Priorités
+        const PRIORITIES = {
+            low: { name: 'Basse', color: '#198754', class: 'badge-success' },
+            medium: { name: 'Moyenne', color: '#ffc107', class: 'badge-warning' },
+            high: { name: 'Haute', color: '#dc3545', class: 'badge-danger' }
+        };
+        
+        // ===== ÉTAT DE L'APPLICATION =====
+        let appState = {
+            quests: [],
+            resources: [],
+            categories: [],
+            selectedResources: [],
+            currentTab: 'quests',
+            viewMode: 'grid', // 'grid' ou 'list'
+            filters: {
+                search: '',
+                status: 'all',
+                priority: 'all',
+                type: 'all'
+            }
+        };
+        
+        // ===== FONCTIONS UTILITAIRES =====
+        const loadFromStorage = (key, defaultValue = []) => {
+            const data = localStorage.getItem(key);
+            return data ? JSON.parse(data) : defaultValue;
+        };
+        
+        const saveToStorage = (key, data) => {
+            localStorage.setItem(key, JSON.stringify(data));
+        };
+        
+        const generateId = () => {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2);
+        };
+        
+        const formatDate = (dateString) => {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        };
+        
+        // ===== GESTION DE L'ÉTAT =====
+        const loadAppState = () => {
+            appState.quests = loadFromStorage(STORAGE_KEYS.QUESTS);
+            appState.resources = loadFromStorage(STORAGE_KEYS.RESOURCES);
+            appState.categories = loadFromStorage(STORAGE_KEYS.CATEGORIES);
+            
+            // Si pas de catégories, créer des catégories par défaut
+            if (appState.categories.length === 0) {
+                appState.categories = [
+                    {
+                        id: generateId(),
+                        name: 'Principales',
+                        description: 'Quêtes principales du scénario',
+                        color: DEFAULT_CATEGORY_COLORS[0],
+                        icon: 'fas fa-flag',
+                        createdAt: new Date().toISOString()
+                    },
+                    {
+                        id: generateId(),
+                        name: 'Journalières',
+                        description: 'Quêtes journalières',
+                        color: DEFAULT_CATEGORY_COLORS[1],
+                        icon: 'fas fa-calendar-day',
+                        createdAt: new Date().toISOString()
+                    },
+                    {
+                        id: generateId(),
+                        name: 'Professions',
+                        description: 'Quêtes de professions',
+                        color: DEFAULT_CATEGORY_COLORS[2],
+                        icon: 'fas fa-tools',
+                        createdAt: new Date().toISOString()
+                    },
+                    {
+                        id: generateId(),
+                        name: 'Réputation',
+                        description: 'Quêtes de réputation',
+                        color: DEFAULT_CATEGORY_COLORS[3],
+                        icon: 'fas fa-star',
+                        createdAt: new Date().toISOString()
+                    }
+                ];
+                saveToStorage(STORAGE_KEYS.CATEGORIES, appState.categories);
+            }
+            
+            // Si pas de ressources, créer des exemples
+            if (appState.resources.length === 0) {
+                appState.resources = [
+                    {
+                        id: generateId(),
+                        name: "Cristal d'Arcanite",
+                        type: 'material',
+                        rarity: 'rare',
+                        location: 'Donjons, quêtes de raid',
+                        notes: 'Nécessaire pour les armes légendaires',
+                        createdAt: new Date().toISOString()
+                    },
+                    {
+                        id: generateId(),
+                        name: 'Pièces de monnaie ancienne',
+                        type: 'currency',
+                        rarity: 'common',
+                        location: 'Quêtes journalières, butins',
+                        notes: 'Utilisé pour acheter des équipements',
+                        createdAt: new Date().toISOString()
+                    }
+                ];
+                saveToStorage(STORAGE_KEYS.RESOURCES, appState.resources);
+            }
+        };
+        
+        const saveAppState = () => {
+            saveToStorage(STORAGE_KEYS.QUESTS, appState.quests);
+            saveToStorage(STORAGE_KEYS.RESOURCES, appState.resources);
+            saveToStorage(STORAGE_KEYS.CATEGORIES, appState.categories);
+        };
+        
+        // ===== RENDU DE L'INTERFACE =====
+        const renderQuests = () => {
+            const questList = document.getElementById('questList');
+            const { search, status, priority, type } = appState.filters;
+            
+            // Filtrer les quêtes
+            let filteredQuests = appState.quests.filter(quest => {
+                // Filtre de recherche
+                if (search && !quest.title.toLowerCase().includes(search.toLowerCase()) && 
+                    !quest.description?.toLowerCase().includes(search.toLowerCase()) &&
+                    !quest.zone?.toLowerCase().includes(search.toLowerCase())) {
+                    return false;
+                }
+                
+                // Filtre par statut
+                if (status === 'active' && quest.completed) return false;
+                if (status === 'completed' && !quest.completed) return false;
+                
+                // Filtre par priorité
+                if (priority !== 'all' && quest.priority !== priority) return false;
+                
+                // Filtre par type
+                if (type !== 'all' && quest.type !== type) return false;
+                
+                return true;
+            });
+            
+            // Mettre à jour les compteurs
+            document.getElementById('questCount').textContent = `${filteredQuests.length} quête${filteredQuests.length !== 1 ? 's' : ''}`;
+            const completedCount = filteredQuests.filter(q => q.completed).length;
+            document.getElementById('completedCount').textContent = `${completedCount} terminée${completedCount !== 1 ? 's' : ''}`;
+            
+            const progress = filteredQuests.length > 0 ? (completedCount / filteredQuests.length) * 100 : 0;
+            document.getElementById('completionProgress').style.width = `${progress}%`;
+            
+            // Rendre la liste des quêtes
+            if (filteredQuests.length === 0) {
+                questList.innerHTML = `
+                    <div class="text-center py-5 w-100">
+                        <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">${appState.quests.length === 0 ? 'Aucune quête créée' : 'Aucune quête ne correspond aux filtres'}</h4>
+                        <p class="text-muted mb-3">${appState.quests.length === 0 ? 'Commencez par ajouter votre première quête' : 'Essayez de modifier vos critères de recherche'}</p>
+                        ${appState.quests.length === 0 ? '<button class="btn btn-primary" id="btnAddFirstQuest"><i class="fas fa-plus"></i> Ajouter une quête</button>' : ''}
+                    </div>
+                `;
+                
+                if (appState.quests.length === 0) {
+                    document.getElementById('btnAddFirstQuest')?.addEventListener('click', () => openQuestModal());
+                }
+                
+                return;
+            }
+            
+            // Rendre les quêtes en mode grille
+            questList.innerHTML = filteredQuests.map(quest => {
+                const questType = QUEST_TYPES[quest.type] || QUEST_TYPES.side;
+                const priorityInfo = PRIORITIES[quest.priority] || PRIORITIES.medium;
+                const category = appState.categories.find(c => c.id === quest.categoryId);
+                
+                let resourcesHTML = '';
+                if (quest.resources && quest.resources.length > 0) {
+                    resourcesHTML = `
+                        <div class="quest-resources">
+                            <small class="text-muted">Ressources requises:</small>
+                            <div class="resource-list">
+                                ${quest.resources.map(res => {
+                                    const resource = appState.resources.find(r => r.id === res.resourceId);
+                                    return resource ? `
+                                        <span class="badge badge-primary">
+                                            ${resource.name} x${res.quantity}
+                                        </span>
+                                    ` : '';
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                return `
+                    <div class="quest-card ${quest.completed ? 'completed' : ''} ${quest.priority}-priority">
+                        <div class="quest-header">
+                            <div class="quest-title">
+                                <i class="${quest.completed ? 'fas fa-check-circle text-success' : 'far fa-circle'}"></i>
+                                ${quest.title}
+                                ${quest.faction === 'alliance' ? '<span class="badge badge-alliance">Alliance</span>' : ''}
+                                ${quest.faction === 'horde' ? '<span class="badge badge-horde">Horde</span>' : ''}
+                            </div>
+                            <div class="quest-meta">
+                                <span class="badge ${priorityInfo.class}">
+                                    ${priorityInfo.name}
+                                </span>
+                                <span class="badge" style="background-color: ${questType.color}; color: white;">
+                                    <i class="${questType.icon}"></i> ${questType.name}
+                                </span>
+                                ${quest.zone ? `<span class="badge badge-secondary">${quest.zone}</span>` : ''}
+                                ${category ? `<span class="badge" style="background-color: ${category.color}; color: white;">
+                                    <i class="${category.icon || 'fas fa-folder'}"></i> ${category.name}
+                                </span>` : ''}
+                            </div>
+                        </div>
+                        
+                        <div class="quest-body">
+                            ${quest.description ? `<p class="quest-description">${quest.description}</p>` : ''}
+                            ${resourcesHTML}
+                        </div>
+                        
+                        <div class="quest-footer">
+                            <small class="text-muted">
+                                ${quest.createdAt ? `Ajoutée le ${formatDate(quest.createdAt)}` : ''}
+                            </small>
+                            <div class="quest-actions">
+                                <button class="btn btn-sm btn-outline" onclick="toggleQuestCompletion('${quest.id}')">
+                                    ${quest.completed ? '<i class="fas fa-undo"></i> Reprendre' : '<i class="fas fa-check"></i> Terminer'}
+                                </button>
+                                <button class="btn btn-sm btn-outline" onclick="editQuest('${quest.id}')">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline text-danger" onclick="deleteQuest('${quest.id}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+        
+        const renderResources = () => {
+            const resourceList = document.getElementById('resourceList');
+            const searchTerm = document.getElementById('searchResource')?.value.toLowerCase() || '';
+            
+            let filteredResources = appState.resources;
+            if (searchTerm) {
+                filteredResources = appState.resources.filter(resource => 
+                    resource.name.toLowerCase().includes(searchTerm) ||
+                    resource.location?.toLowerCase().includes(searchTerm) ||
+                    resource.notes?.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            if (filteredResources.length === 0) {
+                resourceList.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-gem fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">${appState.resources.length === 0 ? 'Aucune ressource créée' : 'Aucune ressource ne correspond à la recherche'}</h4>
+                        <p class="text-muted mb-3">${appState.resources.length === 0 ? 'Ajoutez des ressources pour suivre vos matériaux' : 'Essayez une autre recherche'}</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Rendre les ressources sous forme de tableau
+            resourceList.innerHTML = `
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Nom</th>
+                                <th>Type</th>
+                                <th>Rareté</th>
+                                <th>Localisation</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filteredResources.map(resource => {
+                                const rarityClass = resource.rarity === 'epic' ? 'badge-epic' : 
+                                                   resource.rarity === 'rare' ? 'badge-rare' : 
+                                                   resource.rarity === 'legendary' ? 'badge-warning' : 'badge-secondary';
+                                
+                                const rarityText = resource.rarity === 'common' ? 'Commun' :
+                                                  resource.rarity === 'uncommon' ? 'Peu commun' :
+                                                  resource.rarity === 'rare' ? 'Rare' :
+                                                  resource.rarity === 'epic' ? 'Épique' : 'Légendaire';
+                                
+                                return `
+                                    <tr>
+                                        <td>
+                                            <strong>${resource.name}</strong>
+                                            ${resource.notes ? `<br><small class="text-muted">${resource.notes}</small>` : ''}
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-primary">
+                                                ${resource.type === 'material' ? 'Matériau' : 
+                                                  resource.type === 'currency' ? 'Monnaie' : 
+                                                  resource.type === 'reputation' ? 'Réputation' :
+                                                  resource.type === 'profession' ? 'Profession' : 'Autre'}
+                                            </span>
+                                        </td>
+                                        <td><span class="badge ${rarityClass}">${rarityText}</span></td>
+                                        <td>${resource.location || 'Non spécifié'}</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline" onclick="editResource('${resource.id}')">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline text-danger" onclick="deleteResource('${resource.id}')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        };
+        
+        const renderCategories = () => {
+            const categoryList = document.getElementById('categoryList');
+            
+            if (appState.categories.length === 0) {
+                categoryList.innerHTML = `
+                    <div class="text-center py-5 w-100">
+                        <i class="fas fa-folder fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">Aucune catégorie créée</h4>
+                        <p class="text-muted mb-3">Créez des catégories pour organiser vos quêtes</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            categoryList.innerHTML = appState.categories.map(category => `
+                <div class="card" style="width: 200px;">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center" 
+                                 style="width: 40px; height: 40px; background-color: ${category.color}; color: white; margin-right: 10px;">
+                                <i class="${category.icon || 'fas fa-folder'}"></i>
+                            </div>
+                            <h5 class="mb-0">${category.name}</h5>
+                        </div>
+                        
+                        ${category.description ? `<p class="text-muted" style="font-size: 0.9rem;">${category.description}</p>` : ''}
+                        
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                ${appState.quests.filter(q => q.categoryId === category.id).length} quête${appState.quests.filter(q => q.categoryId === category.id).length !== 1 ? 's' : ''}
+                            </small>
+                        </div>
+                        
+                        <div class="mt-3 d-flex gap-2">
+                            <button class="btn btn-sm btn-outline" onclick="editCategory('${category.id}')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline text-danger" onclick="deleteCategory('${category.id}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        };
+        
+        const renderStatistics = () => {
+            // Mettre à jour les statistiques principales
+            const totalQuests = appState.quests.length;
+            const completedQuests = appState.quests.filter(q => q.completed).length;
+            const activeQuests = totalQuests - completedQuests;
+            const completionRate = totalQuests > 0 ? Math.round((completedQuests / totalQuests) * 100) : 0;
+            
+            document.getElementById('totalQuests').textContent = totalQuests;
+            document.getElementById('completedQuests').textContent = completedQuests;
+            document.getElementById('activeQuests').textContent = activeQuests;
+            document.getElementById('completionRate').textContent = `${completionRate}%`;
+            
+            // Rendre le graphique des types
+            const typeCounts = {};
+            appState.quests.forEach(quest => {
+                const typeName = QUEST_TYPES[quest.type]?.name || 'Autre';
+                typeCounts[typeName] = (typeCounts[typeName] || 0) + 1;
+            });
+            
+            let typeChartHTML = '<div class="d-flex flex-column gap-2">';
+            Object.entries(typeCounts).forEach(([typeName, count]) => {
+                const percentage = totalQuests > 0 ? Math.round((count / totalQuests) * 100) : 0;
+                typeChartHTML += `
+                    <div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>${typeName}</span>
+                            <span>${count} (${percentage}%)</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+            typeChartHTML += '</div>';
+            document.getElementById('typeChart').innerHTML = typeChartHTML;
+            
+            // Rendre le graphique des priorités
+            const priorityCounts = {};
+            appState.quests.forEach(quest => {
+                const priorityName = PRIORITIES[quest.priority]?.name || 'Moyenne';
+                priorityCounts[priorityName] = (priorityCounts[priorityName] || 0) + 1;
+            });
+            
+            let priorityChartHTML = '<div class="d-flex flex-column gap-2">';
+            Object.entries(priorityCounts).forEach(([priorityName, count]) => {
+                const percentage = totalQuests > 0 ? Math.round((count / totalQuests) * 100) : 0;
+                const colorClass = priorityName === 'Haute' ? 'bg-danger' : 
+                                 priorityName === 'Moyenne' ? 'bg-warning' : 'bg-success';
+                
+                priorityChartHTML += `
+                    <div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>${priorityName}</span>
+                            <span>${count} (${percentage}%)</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar ${colorClass}" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+            priorityChartHTML += '</div>';
+            document.getElementById('priorityChart').innerHTML = priorityChartHTML;
+            
+            // Rendre les quêtes récentes
+            const recentQuests = [...appState.quests]
+                .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+                .slice(0, 5);
+            
+            const recentQuestsHTML = recentQuests.map(quest => {
+                const questType = QUEST_TYPES[quest.type] || QUEST_TYPES.side;
+                const priorityInfo = PRIORITIES[quest.priority] || PRIORITIES.medium;
+                
+                return `
+                    <tr class="${quest.completed ? 'completed' : ''}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <i class="${quest.completed ? 'fas fa-check-circle text-success me-2' : 'far fa-circle me-2'}"></i>
+                                ${quest.title}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge" style="background-color: ${questType.color}; color: white;">
+                                ${questType.name}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge ${priorityInfo.class}">
+                                ${priorityInfo.name}
+                            </span>
+                        </td>
+                        <td>
+                            ${quest.completed ? 
+                                '<span class="badge badge-success">Terminée</span>' : 
+                                '<span class="badge badge-warning">En cours</span>'}
+                        </td>
+                        <td>${quest.createdAt ? formatDate(quest.createdAt) : '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            document.getElementById('recentQuests').innerHTML = recentQuestsHTML || 
+                '<tr><td colspan="5" class="text-center text-muted py-4">Aucune quête récente</td></tr>';
+        };
+        
+        // ===== GESTION DES QUÊTES =====
+        const openQuestModal = (questId = null) => {
+            const modal = document.getElementById('modalQuest');
+            const form = document.getElementById('formQuest');
+            const title = document.getElementById('modalQuestTitle');
+            const questIdInput = document.getElementById('questId');
+            
+            // Réinitialiser le formulaire
+            form.reset();
+            document.getElementById('selectedResources').innerHTML = '';
+            appState.selectedResources = [];
+            
+            if (questId) {
+                // Mode édition
+                const quest = appState.quests.find(q => q.id === questId);
+                if (quest) {
+                    title.textContent = 'Modifier la quête';
+                    questIdInput.value = quest.id;
+                    
+                    document.getElementById('questTitle').value = quest.title;
+                    document.getElementById('questPriority').value = quest.priority || 'medium';
+                    document.getElementById('questType').value = quest.type || 'side';
+                    document.getElementById('questZone').value = quest.zone || '';
+                    document.getElementById('questDescription').value = quest.description || '';
+                    document.getElementById('questCategory').value = quest.categoryId || '';
+                    document.getElementById('questFaction').value = quest.faction || '';
+                    document.getElementById('questRepeatable').checked = quest.repeatable || false;
+                    
+                    // Charger les ressources
+                    if (quest.resources) {
+                        appState.selectedResources = [...quest.resources];
+                        renderSelectedResources();
+                    }
+                }
+            } else {
+                // Mode création
+                title.textContent = 'Nouvelle quête';
+                questIdInput.value = '';
+            }
+            
+            // Remplir les sélecteurs
+            populateCategorySelect();
+            populateResourceSelect();
+            
+            // Afficher le modal
+            modal.classList.add('show');
+        };
+        
+        const saveQuest = (event) => {
+            event.preventDefault();
+            
+            const form = event.target;
+            const questId = document.getElementById('questId').value;
+            const isEdit = !!questId;
+            
+            const questData = {
+                id: questId || generateId(),
+                title: document.getElementById('questTitle').value.trim(),
+                priority: document.getElementById('questPriority').value,
+                type: document.getElementById('questType').value,
+                zone: document.getElementById('questZone').value.trim(),
+                description: document.getElementById('questDescription').value.trim(),
+                categoryId: document.getElementById('questCategory').value || null,
+                faction: document.getElementById('questFaction').value || null,
+                repeatable: document.getElementById('questRepeatable').checked,
+                resources: [...appState.selectedResources],
+                completed: false,
+                createdAt: isEdit ? undefined : new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            
+            if (!questData.title) {
+                alert('Veuillez saisir un titre pour la quête');
+                return;
+            }
+            
+            if (isEdit) {
+                // Mettre à jour la quête existante
+                const index = appState.quests.findIndex(q => q.id === questId);
+                if (index !== -1) {
+                    // Conserver les propriétés existantes qui ne sont pas modifiées
+                    appState.quests[index] = { ...appState.quests[index], ...questData };
+                }
+            } else {
+                // Ajouter une nouvelle quête
+                appState.quests.push(questData);
+            }
+            
+            saveAppState();
+            renderQuests();
+            renderStatistics();
+            closeModal('modalQuest');
+            
+            // Afficher une confirmation
+            showAlert(`Quête ${isEdit ? 'modifiée' : 'ajoutée'} avec succès`, 'success');
+        };
+        
+        const toggleQuestCompletion = (questId) => {
+            const quest = appState.quests.find(q => q.id === questId);
+            if (quest) {
+                quest.completed = !quest.completed;
+                quest.completedAt = quest.completed ? new Date().toISOString() : null;
+                
+                saveAppState();
+                renderQuests();
+                renderStatistics();
+                
+                showAlert(`Quête ${quest.completed ? 'terminée' : 'reprise'}`, 'success');
+            }
+        };
+        
+        const deleteQuest = (questId) => {
+            if (confirm('Voulez-vous vraiment supprimer cette quête ?')) {
+                appState.quests = appState.quests.filter(q => q.id !== questId);
+                saveAppState();
+                renderQuests();
+                renderStatistics();
+                
+                showAlert('Quête supprimée avec succès', 'success');
+            }
+        };
+        
+        // ===== GESTION DES RESSOURCES =====
+        const openResourceModal = (resourceId = null) => {
+            const modal = document.getElementById('modalResource');
+            const form = document.getElementById('formResource');
+            const title = document.getElementById('modalResourceTitle');
+            const resourceIdInput = document.getElementById('resourceId');
+            
+            form.reset();
+            
+            if (resourceId) {
+                const resource = appState.resources.find(r => r.id === resourceId);
+                if (resource) {
+                    title.textContent = 'Modifier la ressource';
+                    resourceIdInput.value = resource.id;
+                    
+                    document.getElementById('resourceName').value = resource.name;
+                    document.getElementById('resourceType').value = resource.type || 'material';
+                    document.getElementById('resourceRarity').value = resource.rarity || 'common';
+                    document.getElementById('resourceLocation').value = resource.location || '';
+                    document.getElementById('resourceNotes').value = resource.notes || '';
+                }
+            } else {
+                title.textContent = 'Nouvelle ressource';
+                resourceIdInput.value = '';
+            }
+            
+            modal.classList.add('show');
+        };
+        
+        const saveResource = (event) => {
+            event.preventDefault();
+            
+            const resourceId = document.getElementById('resourceId').value;
+            const isEdit = !!resourceId;
+            
+            const resourceData = {
+                id: resourceId || generateId(),
+                name: document.getElementById('resourceName').value.trim(),
+                type: document.getElementById('resourceType').value,
+                rarity: document.getElementById('resourceRarity').value,
+                location: document.getElementById('resourceLocation').value.trim(),
+                notes: document.getElementById('resourceNotes').value.trim(),
+                createdAt: isEdit ? undefined : new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            
+            if (!resourceData.name) {
+                alert('Veuillez saisir un nom pour la ressource');
+                return;
+            }
+            
+            if (isEdit) {
+                const index = appState.resources.findIndex(r => r.id === resourceId);
+                if (index !== -1) {
+                    appState.resources[index] = { ...appState.resources[index], ...resourceData };
+                }
+            } else {
+                appState.resources.push(resourceData);
+            }
+            
+            saveAppState();
+            renderResources();
+            populateResourceSelect();
+            closeModal('modalResource');
+            
+            showAlert(`Ressource ${isEdit ? 'modifiée' : 'ajoutée'} avec succès`, 'success');
+        };
+        
+        const deleteResource = (resourceId) => {
+            if (confirm('Voulez-vous vraiment supprimer cette ressource ?')) {
+                appState.resources = appState.resources.filter(r => r.id !== resourceId);
+                saveAppState();
+                renderResources();
+                populateResourceSelect();
+                
+                showAlert('Ressource supprimée avec succès', 'success');
+            }
+        };
+        
+        // ===== GESTION DES CATÉGORIES =====
+        const openCategoryModal = (categoryId = null) => {
+            const modal = document.getElementById('modalCategory');
+            const form = document.getElementById('formCategory');
+            const title = document.getElementById('modalCategoryTitle');
+            const categoryIdInput = document.getElementById('categoryId');
+            
+            form.reset();
+            
+            if (categoryId) {
+                const category = appState.categories.find(c => c.id === categoryId);
+                if (category) {
+                    title.textContent = 'Modifier la catégorie';
+                    categoryIdInput.value = category.id;
+                    
+                    document.getElementById('categoryName').value = category.name;
+                    document.getElementById('categoryDescription').value = category.description || '';
+                    document.getElementById('categoryColor').value = category.color || DEFAULT_CATEGORY_COLORS[0];
+                    document.getElementById('categoryIcon').value = category.icon || '';
+                }
+            } else {
+                title.textContent = 'Nouvelle catégorie';
+                categoryIdInput.value = '';
+                document.getElementById('categoryColor').value = DEFAULT_CATEGORY_COLORS[Math.floor(Math.random() * DEFAULT_CATEGORY_COLORS.length)];
+            }
+            
+            modal.classList.add('show');
+        };
+        
+        const saveCategory = (event) => {
+            event.preventDefault();
+            
+            const categoryId = document.getElementById('categoryId').value;
+            const isEdit = !!categoryId;
+            
+            const categoryData = {
+                id: categoryId || generateId(),
+                name: document.getElementById('categoryName').value.trim(),
+                description: document.getElementById('categoryDescription').value.trim(),
+                color: document.getElementById('categoryColor').value,
+                icon: document.getElementById('categoryIcon').value,
+                createdAt: isEdit ? undefined : new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            
+            if (!categoryData.name) {
+                alert('Veuillez saisir un nom pour la catégorie');
+                return;
+            }
+            
+            if (isEdit) {
+                const index = appState.categories.findIndex(c => c.id === categoryId);
+                if (index !== -1) {
+                    appState.categories[index] = { ...appState.categories[index], ...categoryData };
+                }
+            } else {
+                appState.categories.push(categoryData);
+            }
+            
+            saveAppState();
+            renderCategories();
+            populateCategorySelect();
+            closeModal('modalCategory');
+            
+            showAlert(`Catégorie ${isEdit ? 'modifiée' : 'ajoutée'} avec succès`, 'success');
+        };
+        
+        const deleteCategory = (categoryId) => {
+            // Vérifier si la catégorie est utilisée
+            const usedInQuests = appState.quests.some(q => q.categoryId === categoryId);
+            
+            if (usedInQuests) {
+                if (!confirm('Cette catégorie est utilisée dans des quêtes. Supprimer quand même ?')) {
+                    return;
+                }
+            }
+            
+            if (confirm('Voulez-vous vraiment supprimer cette catégorie ?')) {
+                appState.categories = appState.categories.filter(c => c.id !== categoryId);
+                saveAppState();
+                renderCategories();
+                populateCategorySelect();
+                
+                showAlert('Catégorie supprimée avec succès', 'success');
+            }
+        };
+        
+        // ===== FONCTIONS AUXILIAIRES =====
+        const populateCategorySelect = () => {
+            const select = document.getElementById('questCategory');
+            if (!select) return;
+            
+            select.innerHTML = '<option value="">Sélectionner une catégorie</option>' +
+                appState.categories.map(category => 
+                    `<option value="${category.id}">${category.name}</option>`
+                ).join('');
+        };
+        
+        const populateResourceSelect = () => {
+            const select = document.getElementById('resourceSelect');
+            if (!select) return;
+            
+            select.innerHTML = '<option value="">Sélectionner une ressource</option>' +
+                appState.resources.map(resource => 
+                    `<option value="${resource.id}">${resource.name} (${resource.type === 'material' ? 'Matériau' : 'Monnaie'})</option>`
+                ).join('');
+        };
+        
+        const renderSelectedResources = () => {
+            const container = document.getElementById('selectedResources');
+            if (!container) return;
+            
+            container.innerHTML = appState.selectedResources.map((res, index) => {
+                const resource = appState.resources.find(r => r.id === res.resourceId);
+                if (!resource) return '';
+                
+                return `
+                    <span class="badge badge-primary d-inline-flex align-items-center">
+                        ${resource.name} x${res.quantity}
+                        <button type="button" class="btn btn-sm p-0 ms-2" onclick="removeSelectedResource(${index})" style="background: none; border: none; color: white;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </span>
+                `;
+            }).join('');
+        };
+        
+        const addResourceToQuest = () => {
+            const resourceId = document.getElementById('resourceSelect').value;
+            const quantity = parseInt(document.getElementById('resourceQuantity').value) || 1;
+            
+            if (!resourceId) {
+                alert('Veuillez sélectionner une ressource');
+                return;
+            }
+            
+            if (quantity < 1) {
+                alert('La quantité doit être supérieure à 0');
+                return;
+            }
+            
+            // Vérifier si la ressource est déjà ajoutée
+            const existingIndex = appState.selectedResources.findIndex(r => r.resourceId === resourceId);
+            
+            if (existingIndex !== -1) {
+                appState.selectedResources[existingIndex].quantity = quantity;
+            } else {
+                appState.selectedResources.push({
+                    resourceId,
+                    quantity
+                });
+            }
+            
+            renderSelectedResources();
+            document.getElementById('resourceSelect').value = '';
+            document.getElementById('resourceQuantity').value = '1';
+        };
+        
+        const removeSelectedResource = (index) => {
+            appState.selectedResources.splice(index, 1);
+            renderSelectedResources();
+        };
+        
+        const closeModal = (modalId) => {
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('show');
+        };
+        
+        const showAlert = (message, type = 'info') => {
+            // Créer une alerte temporaire
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} position-fixed`;
+            alert.style.top = '20px';
+            alert.style.right = '20px';
+            alert.style.zIndex = '3000';
+            alert.style.minWidth = '300px';
+            alert.style.boxShadow = 'var(--shadow-lg)';
+            alert.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                ${message}
+            `;
+            
+            document.body.appendChild(alert);
+            
+            // Supprimer l'alerte après 3 secondes
+            setTimeout(() => {
+                alert.remove();
+            }, 3000);
+        };
+        
+        const switchTab = (tabId) => {
+            // Mettre à jour l'état
+            appState.currentTab = tabId;
+            
+            // Mettre à jour la navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.tab === tabId) {
+                    item.classList.add('active');
+                }
+            });
+            
+            // Mettre à jour le contenu
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+                if (content.id === `${tabId}-tab`) {
+                    content.classList.add('active');
+                }
+            });
+            
+            // Rendre le contenu approprié
+            switch(tabId) {
+                case 'quests':
+                    renderQuests();
+                    break;
+                case 'resources':
+                    renderResources();
+                    break;
+                case 'categories':
+                    renderCategories();
+                    break;
+                case 'stats':
+                    renderStatistics();
+                    break;
+            }
+        };
+        
+        // ===== ÉVÉNEMENTS =====
+        const setupEventListeners = () => {
+            // Navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const tabId = item.dataset.tab;
+                    switchTab(tabId);
+                });
+            });
+            
+            // Boutons d'ajout
+            document.getElementById('btnAddQuest')?.addEventListener('click', () => openQuestModal());
+            document.getElementById('btnAddResource')?.addEventListener('click', () => openResourceModal());
+            document.getElementById('btnAddCategory')?.addEventListener('click', () => openCategoryModal());
+            
+            // Boutons de fermeture des modals
+            document.getElementById('btnCloseQuestModal')?.addEventListener('click', () => closeModal('modalQuest'));
+            document.getElementById('btnCloseResourceModal')?.addEventListener('click', () => closeModal('modalResource'));
+            document.getElementById('btnCloseCategoryModal')?.addEventListener('click', () => closeModal('modalCategory'));
+            
+            document.getElementById('btnCancelQuest')?.addEventListener('click', () => closeModal('modalQuest'));
+            document.getElementById('btnCancelResource')?.addEventListener('click', () => closeModal('modalResource'));
+            document.getElementById('btnCancelCategory')?.addEventListener('click', () => closeModal('modalCategory'));
+            
+            // Fermer les modals en cliquant à l'extérieur
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.remove('show');
+                    }
+                });
+            });
+            
+            // Fermer avec la touche Échap
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.modal').forEach(modal => {
+                        modal.classList.remove('show');
+                    });
+                }
+            });
+            
+            // Formulaires
+            document.getElementById('formQuest')?.addEventListener('submit', saveQuest);
+            document.getElementById('formResource')?.addEventListener('submit', saveResource);
+            document.getElementById('formCategory')?.addEventListener('submit', saveCategory);
+            
+            // Ajouter une ressource à une quête
+            document.getElementById('btnAddResourceToQuest')?.addEventListener('click', addResourceToQuest);
+            
+            // Filtres
+            document.getElementById('searchQuest')?.addEventListener('input', (e) => {
+                appState.filters.search = e.target.value;
+                renderQuests();
+            });
+            
+            document.getElementById('filterStatus')?.addEventListener('change', (e) => {
+                appState.filters.status = e.target.value;
+                renderQuests();
+            });
+            
+            document.getElementById('filterPriority')?.addEventListener('change', (e) => {
+                appState.filters.priority = e.target.value;
+                renderQuests();
+            });
+            
+            document.getElementById('filterType')?.addEventListener('change', (e) => {
+                appState.filters.type = e.target.value;
+                renderQuests();
+            });
+            
+            document.getElementById('btnClearFilters')?.addEventListener('click', () => {
+                appState.filters = {
+                    search: '',
+                    status: 'all',
+                    priority: 'all',
+                    type: 'all'
+                };
+                
+                document.getElementById('searchQuest').value = '';
+                document.getElementById('filterStatus').value = 'all';
+                document.getElementById('filterPriority').value = 'all';
+                document.getElementById('filterType').value = 'all';
+                
+                renderQuests();
+            });
+            
+            // Recherche de ressources
+            document.getElementById('searchResource')?.addEventListener('input', renderResources);
+            
+            // Toggle de vue
+            document.getElementById('btnToggleView')?.addEventListener('click', () => {
+                appState.viewMode = appState.viewMode === 'grid' ? 'list' : 'grid';
+                const btn = document.getElementById('btnToggleView');
+                btn.innerHTML = appState.viewMode === 'grid' ? 
+                    '<i class="fas fa-list"></i> Vue liste' : 
+                    '<i class="fas fa-th-large"></i> Vue grille';
+                renderQuests();
+            });
+            
+            // Export
+            document.getElementById('btnExportQuests')?.addEventListener('click', () => {
+                const dataStr = JSON.stringify(appState.quests, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+                const exportFileDefaultName = 'wow_quests_export.json';
+                
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                linkElement.click();
+                
+                showAlert('Quêtes exportées avec succès', 'success');
+            });
+        };
+        
+        // ===== INITIALISATION =====
+        const initApp = () => {
+            // Charger l'état
+            loadAppState();
+            
+            // Configurer les écouteurs d'événements
+            setupEventListeners();
+            
+            // Remplir les sélecteurs
+            populateCategorySelect();
+            populateResourceSelect();
+            
+            // Rendre le contenu initial
+            renderQuests();
+            renderStatistics();
+            
+            // Afficher un message de bienvenue si c'est la première utilisation
+            if (appState.quests.length === 0) {
+                setTimeout(() => {
+                    showAlert('Bienvenue dans WoW Quest Manager ! Commencez par ajouter votre première quête.', 'info');
+                }, 1000);
+            }
+        };
+        
+        // Exposer les fonctions globales
+        window.toggleQuestCompletion = toggleQuestCompletion;
+        window.editQuest = openQuestModal;
+        window.deleteQuest = deleteQuest;
+        window.editResource = openResourceModal;
+        window.deleteResource = deleteResource;
+        window.editCategory = openCategoryModal;
+        window.deleteCategory = deleteCategory;
+        window.addResourceToQuest = addResourceToQuest;
+        window.removeSelectedResource = removeSelectedResource;
+        
+        // Démarrer l'application
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
